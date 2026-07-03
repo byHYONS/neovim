@@ -43,6 +43,7 @@ M.setup = function()
   " highlight @punctuation.delimiter guifg=#FFD847
   " highlight @boolean cterm=bold,italic gui=bold,italic guifg=#FFD847
   highlight @punctuation.bracket cterm=bold gui=bold guifg=#4DA6FF
+  highlight @lsp.type.variable.vue cterm=bold,italic gui=bold,italic guifg=#FE4363
   highlight htmlTagN guifg=#FF6B7C
   " highlight htmlArg guifg=#FFD847
   highlight cssStyle cterm=bold gui=bold guifg=#9571ED

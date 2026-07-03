@@ -65,6 +65,7 @@ return {
         "tsx",
         "vim",
         "vimdoc",
+        "vue",
         "yaml",
       },
       incremental_selection = {
