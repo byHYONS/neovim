@@ -268,6 +268,8 @@ keymap.set("n", "<leader>tlv", "<cmd>LaravelView<CR>", { desc = "Search: View" }
 keymap.set("n", "<leader>tlr", "<cmd>LaravelRoute<CR>", { desc = "Search: Route" })
 -- Open Posting in Terminal
 keymap.set("n", "<leader>tA", helpers.open_posting, { desc = "Terminal: Open API" })
+-- Open Codex in Terminal
+keymap.set("n", "<leader>tC", helpers.open_codex_terminal, { desc = "Terminal: Codex" })
 -- Open Sqlit in Terminal
 keymap.set("n", "<leader>tS", helpers.open_sqlit, { desc = "Terminal: Open SQLite" })
 -- Open Gemini in Terminal Float

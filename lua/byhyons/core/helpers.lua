@@ -278,6 +278,32 @@ function M.open_gemini_terminal()
 end
 
 -- =====================================
+--      HELPER FOR CODEX TERMINAL
+-- =====================================
+local codex_term = nil
+
+function M.open_codex_terminal()
+  local Terminal = require("toggleterm.terminal").Terminal
+
+  if not codex_term then
+    codex_term = Terminal:new({
+      count = 80,
+      cmd = "codex",
+      dir = vim.fn.getcwd(),
+      direction = "float",
+      hidden = true,
+      close_on_exit = false,
+      start_in_insert = true,
+      float_opts = {
+        border = "curved",
+      },
+    })
+  end
+
+  codex_term:toggle()
+end
+
+-- =====================================
 --      HELPER FOR DEBBUGER
 -- =====================================
 function M.dap_toggle_breakpoint()
