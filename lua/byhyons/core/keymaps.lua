@@ -105,7 +105,7 @@ keymap.set("n", "<leader>gr", "<cmd>lua CreateGitHubRepo()<CR>", {
 keymap.set("n", "<leader>gc", "<cmd>lua require('custom.clone-github').CloneRepoFromLink()<CR>", {
   desc = "Clone Repository via Link",
 })
-keymap.set("n", "<leader>gm", "<cmd>lua require('custom.clone-github').CloneRepoFromList()<CR>", {
+keymap.set("n", "<leader>gl", "<cmd>lua require('custom.clone-github').CloneRepoFromList()<CR>", {
   desc = "Clone Repository from List",
 })
 keymap.set("n", "<leader>gi", function()
