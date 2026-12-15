@@ -24,3 +24,22 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.opt_local.breakindent = true
   end,
 })
+
+-- ============================================
+--   Chiusura immagini e PDF con q
+-- ============================================
+vim.api.nvim_create_autocmd("FileType", {
+  group = augroup("image_keymaps"),
+  pattern = "image",
+  callback = function(ev)
+    vim.keymap.set("n", "q", "<cmd>bdelete<CR>", {
+      buffer = ev.buf,
+      silent = true,
+      desc = "Close image",
+    })
+
+    vim.notify("Press q to close", vim.log.levels.INFO, {
+      title = "Image Viewer",
+    })
+  end,
+})
