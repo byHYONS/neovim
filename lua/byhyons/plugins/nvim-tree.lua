@@ -93,6 +93,9 @@ return {
         vim.keymap.set("n", "<BS>", api.node.navigate.parent_close, opts("Vai alla cartella superiore"))
         vim.keymap.set("n", "<Tab>", api.node.open.preview, opts("Apri in anteprima"))
         vim.keymap.set("n", "<2-LeftMouse>", api.node.open.edit, opts("Apri file con doppio click"))
+        -- Navigazione della directory radice
+        vim.keymap.set("n", "gd", api.tree.change_root_to_node, opts("Enter Directory"))
+        vim.keymap.set("n", "gD", api.tree.change_root_to_parent, opts("Exit Directory"))
       end,
     })
 
