@@ -52,8 +52,9 @@ Ecco alcuni screenshot che mostrano la configurazione in azione:
 2. [Struttura del Progetto](#struttura-del-progetto)
 3. [Setup Iniziale](#la-mia-impostazione-e-setting-di-nvim)
 4. [Plugin](#plugin)
-5. [Keymaps](#keymaps)
-6. [Evoluzione LSP 2025](#evoluzione-della-configurazione-lsp-2025)
+5. [Git Clone](#git-clone)
+6. [Keymaps](#keymaps)
+7. [Evoluzione LSP 2025](#evoluzione-della-configurazione-lsp-2025)
 
 ---
 
@@ -130,7 +131,10 @@ La configurazione di Neovim è organizzata in questo modo:
 │   │   └── lazy.lua           --> Configurazione Lazy.nvim
 │   └── custom/                --> Script personali
 │       ├── github.lua         --> Script per creare repo GitHub
-│       ├── clone-github.lua   --> Script per clonare repo
+│       ├── clone-github/      --> Clonazione repository GitHub
+│       │   ├── init.lua       --> Selezione repository e navigazione Telescope
+│       │   ├── engine.lua     --> Processi Git, avanzamento, sicurezza e log
+│       │   └── view.lua       --> Popup modale e conferma di interruzione
 │       └── neorg-exporter.lua --> Script export Neorg
 ├── snippets/                  --> Snippet personali
 ├── init.lua                   --> Entry point principale
@@ -145,7 +149,7 @@ La configurazione di Neovim è organizzata in questo modo:
 - **`lua/byhyons/plugins/lsp/`** - Configurazione LSP e Mason
 - **`after/lsp/`** - File di configurazione per ogni singolo server LSP
 - **`after/queries/`** - Query Treesitter custom (es. per Blade, HTML, etc.)
-- **`lua/custom/`** - Script personali (non inclusi nel README per proteggere il lavoro)
+- **`lua/custom/`** - Script personali, inclusa la funzionalità Git Clone descritta nel README
 - **`snippets/`** - Snippet personalizzati per vari linguaggi
 
 ---
@@ -3291,7 +3295,7 @@ return {
     { "<leader>gr", ":lua CreateGitHubRepo()<CR>", desc = "Create GitHub Repository" },
     { "<leader>gc", ":lua require('custom.clone-github').CloneRepoFromLink()<CR>", desc = "Clone Repository via Link" },
     {
-      "<leader>gm",
+      "<leader>gl",
       ":lua require('custom.clone-github').CloneRepoFromList()<CR>",
       desc = "Clone Repository from List",
     },
@@ -3339,6 +3343,114 @@ Uscita con `:q` e rientro in Neovim con `nvim`
 
 ---
 
+## Git Clone
+
+La funzionalità personale Git Clone permette di clonare repository GitHub tramite un popup di inserimento oppure scegliendole dalla lista del proprio account. Entrambe le modalità utilizzano lo stesso motore Git in `lua/custom/clone-github/`, accessibile con `require("custom.clone-github")`.
+
+Sono necessari Git e Telescope File Browser; per recuperare la lista delle repository serve anche GitHub CLI (`gh`) autenticata, come descritto nella configurazione di GitHub CLI. L'interruzione dei processi utilizza gruppi POSIX: Windows non è supportato.
+
+### Clonazione tramite link o lista
+
+Il tasto leader è **Spazio**. Dalla modalità Normal:
+
+| Tasto        | Funzione                                                      |
+| ------------ | ------------------------------------------------------------- |
+| `<leader>gc` | Apre il popup per inserire la repository GitHub                 |
+| `<leader>gl` | Recupera le repository GitHub del proprio account e apre la lista |
+
+Il popup di inserimento riconosce questi formati:
+
+| Formato        | Esempio                                   |
+| -------------- | ----------------------------------------- |
+| HTTPS          | `https://github.com/byHYONS/wezterm.git`    |
+| SSH            | `git@github.com:byHYONS/wezterm.git`         |
+| URL SSH        | `ssh://git@github.com/byHYONS/wezterm.git`  |
+| GitHub CLI     | `gh repo clone byHYONS/wezterm`             |
+| Nome abbreviato | `byHYONS/wezterm`                         |
+
+Il protocollo HTTPS o SSH esplicitamente indicato viene mantenuto. Il nome abbreviato e il formato `gh repo clone owner/repo` vengono normalizzati in HTTPS: il comando incollato viene interpretato come input, senza essere eseguito. Argomenti aggiuntivi, credenziali nell'URL e formati non validi vengono rifiutati.
+
+La modalità lista recupera le repository possedute dall'account autenticato, ordinate per ultimo push, tramite paginazione delle API GitHub. Non è limitata a 100 repository e non comprende le repository altrui alle quali si collabora. Dopo la scelta della repository, entrambe le modalità aprono lo stesso selettore della destinazione.
+
+### Navigazione e directory di destinazione
+
+Telescope File Browser parte dalla working directory di Neovim e mostra soltanto directory, comprese quelle nascoste, con preview laterale. È possibile esplorare anche percorsi esterni al progetto, fino alla radice del filesystem, nel rispetto dei permessi di accesso.
+
+I titoli dei risultati e della preview mostrano il percorso assoluto della directory esplorata. Si aggiornano durante la navigazione e rimangono invariati quando si sposta soltanto la selezione. La navigazione nel picker non modifica la working directory di Neovim.
+
+| Tasto                         | Modalità     | Funzione                                               |
+| ----------------------------- | ------------ | ------------------------------------------------------ |
+| `Enter` su `../`               | Insert/Normal | Risale alla directory superiore                         |
+| `Enter` su una directory       | Insert/Normal | Entra nella directory selezionata                       |
+| `Enter` su `./`                | Insert/Normal | Conferma la directory corrente e avvia la clonazione     |
+| `<C-j>` / `<C-k>`, `↓` / `↑`   | Insert/Normal | Sposta la selezione                                     |
+| `j` / `k`                     | Normal       | Sposta la selezione                                     |
+| `<C-g>` / `g`                 | Insert/Normal | Risale alla directory superiore                         |
+| `<C-e>` / `e`                 | Insert/Normal | Va alla directory home                                  |
+| `<C-w>` / `w`                 | Insert/Normal | Torna alla working directory di Neovim senza modificarla |
+| `<C-p>`                       | Insert       | Attiva o disattiva la preview laterale                   |
+| `Esc` / `<C-c>`               | Insert/Normal | Annulla la scelta della destinazione                    |
+| `q`                           | Normal       | Annulla la scelta della destinazione                    |
+
+Per le coppie `<C-g>` / `g`, `<C-e>` / `e` e `<C-w>` / `w`, il primo tasto vale in Insert e il secondo in Normal. La clonazione parte esclusivamente confermando `./`: spostare la selezione, entrare in una directory o annullare il picker non avvia Git.
+
+La destinazione finale è `<directory confermata>/<nome repository>`. Il motore risolve il percorso della directory padre, verifica i permessi e rifiuta qualsiasi destinazione già esistente, anche se vuota o costituita da un file o symlink. La prenotazione atomica della destinazione impedisce a due clonazioni di utilizzarla contemporaneamente. Non sono previsti percorsi alternativi o fallback impliciti alla working directory.
+
+In questo picker sono disabilitate creazione, cancellazione, rinomina, spostamento, copia, modifica della cwd e cambio di modalità del browser. Il File Browser ordinario aperto con `<leader>fb` mantiene il proprio comportamento.
+
+### Popup di avanzamento
+
+Dopo la notifica di avvio compare un popup flottante modale. Mantiene il focus e blocca le normali interazioni dell'editor mentre Git lavora in modo asincrono. Il contenuto non è modificabile; non è possibile entrare in Insert o Visual e `q` ed `Esc` non chiudono il popup.
+
+Il popup mostra repository, destinazione, fase corrente, barra e percentuale della fase, contatori di oggetti, delta o file, dati trasferiti, velocità, tempo trascorso e residuo stimato della fase. Le metriche dipendono dall'output disponibile di `git clone --progress`: i valori mancanti sono indicati con un trattino e la stima compare soltanto quando ci sono campioni sufficienti. L'indicatore animato segnala che il processo è attivo anche durante connessione e attesa, senza attestare un trasferimento in corso.
+
+Il 100% di una fase non equivale al completamento della clonazione. Il successo dipende dall'esito effettivo di Git. Al termine il popup si chiude automaticamente, viene ripristinata l'interazione con l'editor e una notifica distingue completamento, interruzione ed errore.
+
+Bordi, colori e allineamenti seguono gli highlight del colorscheme; il layout si adatta al terminale. Le impostazioni del cursore utilizzate per renderlo trasparente durante la visualizzazione vengono ripristinate alla conclusione.
+
+### Interruzione ed errori
+
+L'unico comando operativo nel popup di avanzamento è **`c`**, che richiede sempre conferma:
+
+| Scelta nella conferma | Tasto                  | Comportamento                                 |
+| --------------------- | ---------------------- | --------------------------------------------- |
+| `Keep cloning`        | `k`, `Enter` o `Esc`    | Mantiene la clonazione e restituisce il focus al popup |
+| `Interrupt clone`     | `i`                    | Richiede l'arresto della clonazione            |
+
+L'interruzione invia `SIGTERM` al gruppo di processi dedicato alla clonazione, inclusi i figli supervisionati. Se il gruppo è ancora attivo dopo tre secondi, il motore tenta un'escalation mirata con `SIGKILL`. Il popup resta aperto durante la richiesta: l'interruzione non viene dichiarata conclusa prima di aver osservato l'esito del processo e verificato il gruppo. Se non è possibile confermare l'arresto, viene segnalato un errore.
+
+Errori di avvio, rete, autenticazione, accesso alla repository, permessi o spazio su disco vengono segnalati con messaggi diagnostici sanitizzati. Il modulo non cancella directory o dati parziali e non sovrascrive destinazioni esistenti. Git può effettuare la propria pulizia nativa in caso di errore o interruzione: è distinta dalle operazioni del modulo.
+
+La chiusura nativa di Neovim e i crash non vengono intercettati. Per interrompere una clonazione prima di uscire, utilizzare `c` e attendere la notifica conclusiva; dopo una chiusura accidentale non è garantito né l'arresto né il completamento del processo.
+
+### Log delle clonazioni
+
+I log testuali sono salvati in:
+
+```lua
+vim.fn.stdpath("state") .. "/clone-github-logs/"
+```
+
+Per visualizzare il percorso effettivo da Neovim:
+
+```vim
+:lua print(vim.fn.stdpath("state") .. "/clone-github-logs/")
+```
+
+Ogni clonazione ha un file `.log` distinto. Il nome contiene data e ora locali con fuso orario, proprietario e nome della repository, PID e progressivo; la creazione esclusiva e un eventuale suffisso aggiuntivo evitano sovrascritture. Esempio di nome:
+
+```text
+2026-12-15_19-54-55+0100_byHYONS--dots_12345-1.log
+```
+
+Le righe riportano timestamp locale con offset del fuso orario e livello `INFO`, `WARN` o `ERROR`. Sono registrati identificativo della clonazione, repository, destinazione, fasi, richieste di interruzione, eventuali escalation, errori sanitizzati ed esito finale con exit code e segnale effettivamente osservati. Se il processo non è stato avviato, i valori non osservati sono indicati come `not observed`.
+
+La nuova directory e i file vengono creati con permessi restrittivi (`0700` e `0600`). Non vengono registrati URL con credenziali, variabili d'ambiente o output grezzo indiscriminato. Un errore di apertura o scrittura del log produce un avviso senza interrompere una clonazione già avviata. I vecchi log JSONL non vengono convertiti, spostati o eliminati.
+
+Un log privo di esito conclusivo, per esempio dopo un crash, non dimostra né un successo né un fallimento accertato.
+
+---
+
 ## Keymaps
 
 Ecco una panoramica delle principali scorciatoie da tastiera utilizzate in questa configurazione:
@@ -3376,7 +3488,7 @@ Ecco una panoramica delle principali scorciatoie da tastiera utilizzate in quest
 | `<leader>gg` | Apri LazyGit                            |
 | `<leader>gr` | Crea repository GitHub                  |
 | `<leader>gc` | Clona repository da link                |
-| `<leader>gm` | Clona repository dalla tua lista GitHub |
+| `<leader>gl` | Clona repository dalla tua lista GitHub |
 | `<leader>gi` | Inizializza Git nel progetto            |
 
 ### Git (Gitsigns)
