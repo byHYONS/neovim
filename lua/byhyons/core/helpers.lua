@@ -41,6 +41,54 @@ end
 -- =====================================
 --      HELPER FOR TERMINAL
 -- =====================================
+local function toggle_terminal(id, name, direction, cmd)
+  local terminal = require("toggleterm.terminal")
+  local term = terminal.get(id, true)
+
+  if not term then
+    term = terminal.Terminal:new({
+      count = id,
+      display_name = name,
+      direction = direction,
+      cmd = cmd,
+    })
+  end
+
+  term:toggle()
+end
+
+-- Horizontal Terminal
+function M.toggle_horizontal_terminal()
+  toggle_terminal(10, "Horizontal Terminal", "horizontal")
+end
+
+-- Floating Terminal
+function M.toggle_floating_terminal()
+  toggle_terminal(20, "Floating Terminal", "float")
+end
+
+-- Laravel Server
+function M.open_laravel_terminal()
+  toggle_terminal(30, "Laravel Server", "float", "php artisan serve")
+end
+
+-- Node Server
+function M.open_node_terminal()
+  toggle_terminal(40, "Node Server", "float", "npm run dev")
+end
+
+-- Python Terminal
+function M.open_python_terminal()
+  toggle_terminal(50, "Python Terminal", "float",
+    "python3 " .. vim.fn.shellescape(vim.fn.expand("%:p")))
+end
+
+-- BrowserSync Server
+function M.open_browsersync_terminal()
+  toggle_terminal(60, "BrowserSync Server", "float",
+    'browser-sync start --server --files "**/*.html,**/*.css,**/*.js"')
+end
+
 --  ###  Terminale Jolly Flottante ###
 local floating_job_terminal = nil
 
@@ -70,14 +118,6 @@ function M.open_floating_job_terminal()
 
   floating_job_terminal:open()
   floating_job_terminal:send(cmd, true)
-end
--- View terminale Job
-function M.toggle_floating_job_terminal()
-  if floating_job_terminal then
-    floating_job_terminal:toggle()
-  else
-    vim.notify("Nessun terminale jolly ancora creato", vim.log.levels.WARN)
-  end
 end
 
 -- Apre Server Python
@@ -125,6 +165,34 @@ function M.reset_all_terminals()
       vim.api.nvim_buf_delete(buf, { force = true })
     end
   end
+end
+
+-- Termina un singolo terminale
+function M.kill_terminal()
+  local terminals = require("toggleterm.terminal").get_all(true)
+
+  if #terminals == 0 then
+    vim.notify("Nessun terminale disponibile", vim.log.levels.INFO)
+    return
+  end
+
+  vim.ui.select(terminals, {
+    prompt = "Select terminal to terminate",
+    format_item = function(term)
+      return term.id .. ": " .. (term.display_name or term.cmd)
+    end,
+  }, function(term)
+    if not term then
+      return
+    end
+
+    local name = term.display_name or term.cmd
+
+    if vim.fn.confirm("Terminate " .. name .. "?", "&Yes\n&No", 2) == 1 then
+      term:shutdown()
+      vim.notify(name .. " terminated", vim.log.levels.INFO)
+    end
+  end)
 end
 
 -- =====================================

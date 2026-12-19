@@ -318,20 +318,18 @@ keymap.set("n", "<leader>xt", "<cmd>Trouble todo toggle<CR>", {
 -- ==========================================
 --        TERMINALS <leader>z
 -- ==========================================
+-- ==========================================
+--        TERMINALS <leader>z
+-- ==========================================
 keymap.set("n", "<leader>zo", "<cmd>tabnew<CR>:terminal<CR><Cmd>startinsert<CR>", { desc = "Open Wide Terminal" })
-keymap.set("n", "<leader>zt", ":10ToggleTerm direction=horizontal<CR>", { desc = "Term Toggle" })
-keymap.set("n", "<leader>zf", ":20ToggleTerm direction=float<CR>", { desc = "Term Float Toggle" })
-keymap.set("n", "<leader>zL", ":30TermExec direction=float cmd='php artisan serve'<CR>", { desc = "On Server Laravel" })
-keymap.set("n", "<leader>zN", ":40TermExec direction=float cmd='npm run dev'<CR>", { desc = "On Server Node" })
+keymap.set("n", "<leader>zt", helpers.toggle_horizontal_terminal, { desc = "Term Toggle" })
+keymap.set("n", "<leader>zf", helpers.toggle_floating_terminal, { desc = "Term Float Toggle" })
+keymap.set("n", "<leader>zL", helpers.open_laravel_terminal, { desc = "On Server Laravel" })
+keymap.set("n", "<leader>zN", helpers.open_node_terminal, { desc = "On Server Node" })
 keymap.set("n", "<leader>zr", helpers.save_and_run_python, { desc = "Output Python" })
-keymap.set("n", "<leader>zp", ":50TermExec direction=float cmd='python3 %'<CR>", { desc = "TermFloat Python" })
+keymap.set("n", "<leader>zp", helpers.open_python_terminal, { desc = "TermFloat Python" })
 keymap.set("t", "<leader>zq", helpers.close_python_terminal, { desc = "Off Output" })
-keymap.set(
-  "n",
-  "<leader>zG",
-  ":60TermExec direction=float cmd='browser-sync start --server --files \"**/*.html,**/*.css,**/*.js\"'<CR>",
-  { desc = "Go Live" }
-)
+keymap.set("n", "<leader>zG", helpers.open_browsersync_terminal, { desc = "Go Live" })
 keymap.set("n", "<leader>zd", helpers.reset_all_terminals, { desc = "Reset All Terms" })
 keymap.set("n", "<leader>zx", function()
   vim.cmd("wincmd j")
@@ -340,7 +338,8 @@ keymap.set("n", "<leader>zx", function()
   end, 30)
 end, { desc = "Focus Term" })
 keymap.set("n", "<leader>zj", helpers.open_floating_job_terminal, { desc = "Term Float Job" })
-keymap.set("n", "<leader>zJ", helpers.toggle_floating_job_terminal, { desc = "View Job Terminal" })
+keymap.set("n", "<leader>zs", "<cmd>TermSelect!<CR>", { desc = "Select Terminal" })
+keymap.set("n", "<leader>zk", helpers.kill_terminal, { desc = "Kill Terminal" })
 
 -- ==========================================
 --        GENERAL SHORTCUTS
