@@ -26,19 +26,13 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 
 -- ============================================
---   Chiusura immagini e PDF con q
+--   Notifica apertura immagini e PDF
 -- ============================================
 vim.api.nvim_create_autocmd("FileType", {
-  group = augroup("image_keymaps"),
+  group = augroup("image_notification"),
   pattern = "image",
-  callback = function(ev)
-    vim.keymap.set("n", "q", "<cmd>bdelete<CR>", {
-      buffer = ev.buf,
-      silent = true,
-      desc = "Close image",
-    })
-
-    vim.notify("Press q to close", vim.log.levels.INFO, {
+  callback = function()
+    vim.notify("Press Shift + Tab to close", vim.log.levels.INFO, {
       title = "Image Viewer",
     })
   end,

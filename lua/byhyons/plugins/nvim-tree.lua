@@ -85,14 +85,60 @@ return {
         -- Keymap standard di NvimTree: a, d, r, x, c, p, y, ecc.
         require("nvim-tree.api").map.on_attach.default(bufnr)
 
+        -- Estensioni da aprire esclusivamente in anteprima
+        local media = {
+          png = true,
+          jpg = true,
+          jpeg = true,
+          webp = true,
+          gif = true,
+          bmp = true,
+          svg = true,
+          tif = true,
+          tiff = true,
+          pdf = true,
+        }
+
+        -- Mantiene l'apertura normale per tutti gli altri file
+        local function open_file(action)
+          return function()
+            local node = api.tree.get_node_under_cursor()
+
+            if node and node.type == "file" then
+              local extension = string.lower(vim.fn.fnamemodify(node.name, ":e"))
+
+              if media[extension] then
+                api.node.open.preview()
+                return
+              end
+            end
+
+            action()
+          end
+        end
+
+        -- Chiude l'anteprima di immagini e PDF
+        local function close_preview()
+          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local buf = vim.api.nvim_win_get_buf(win)
+
+            if vim.bo[buf].filetype == "image" then
+              vim.api.nvim_buf_delete(buf, { force = false })
+              return
+            end
+          end
+        end
+
         -- Mappature personalizzate
-        vim.keymap.set("n", "<CR>", api.node.open.edit, opts("Apri file (stessa finestra)"))
-        vim.keymap.set("n", "s", api.node.open.horizontal, opts("Apri file in split orizzontale"))
-        vim.keymap.set("n", "S", api.node.open.vertical, opts("Apri file in split verticale"))
-        vim.keymap.set("n", "t", api.node.open.tab, opts("Apri file in nuova tab"))
+        vim.keymap.set("n", "<CR>", open_file(api.node.open.edit), opts("Apri file"))
+        vim.keymap.set("n", "s", open_file(api.node.open.horizontal), opts("Apri file in split orizzontale"))
+        vim.keymap.set("n", "S", open_file(api.node.open.vertical), opts("Apri file in split verticale"))
+        vim.keymap.set("n", "t", open_file(api.node.open.tab), opts("Apri file in nuova tab"))
+        vim.keymap.set("n", "o", open_file(api.node.open.edit), opts("Apri file"))
         vim.keymap.set("n", "<BS>", api.node.navigate.parent_close, opts("Vai alla cartella superiore"))
         vim.keymap.set("n", "<Tab>", api.node.open.preview, opts("Apri in anteprima"))
-        vim.keymap.set("n", "<2-LeftMouse>", api.node.open.edit, opts("Apri file con doppio click"))
+        vim.keymap.set("n", "<S-Tab>", close_preview, opts("Chiudi anteprima"))
+        vim.keymap.set("n", "<2-LeftMouse>", open_file(api.node.open.edit), opts("Apri file con doppio click"))
         -- Navigazione della directory radice
         vim.keymap.set("n", "gd", api.tree.change_root_to_node, opts("Enter Directory"))
         vim.keymap.set("n", "gD", api.tree.change_root_to_parent, opts("Exit Directory"))
