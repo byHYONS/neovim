@@ -1,3 +1,4 @@
+-- Ispezione dell'albero sintattico e dell'highlighting di Tree-sitter
 return {
   "nvim-treesitter/playground",
   config = function()

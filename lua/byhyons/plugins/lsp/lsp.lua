@@ -13,7 +13,12 @@ return {
   "hrsh7th/cmp-nvim-lsp",
   event = { "BufReadPre", "BufNewFile" },
   dependencies = {
-    { "antosha417/nvim-lsp-file-operations", config = true },
+    {
+      "antosha417/nvim-lsp-file-operations",
+      -- Blocco temporaneo: bug duplicazione callback NvimTree
+      commit = "775c97a7de77e0368758a70eddd8a52af1ab6046",
+      config = true,
+    },
     {
       "folke/lazydev.nvim",
       dependencies = { "Bilal2453/luvit-meta" },
